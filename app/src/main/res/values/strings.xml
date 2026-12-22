@@ -1,0 +1,29 @@
+<resources>
+    <string name="app_name">Super Mario Bros</string>
+    <string name="cd_move_left">Move left</string>
+    <string name="cd_move_right">Move right</string>
+    <string name="cd_crouch">Crouch</string>
+    <string name="cd_jump">Jump</string>
+    <string name="cd_run_fire">Run or shoot fireball</string>
+    <string name="cd_pause">Pause game</string>
+    <string name="cd_sound_toggle">Toggle sound</string>
+    <string name="cd_title_logo">Super Mario Bros Logo</string>
+    <string name="label_score">SCORE</string>
+    <string name="label_coins">COINS</string>
+    <string name="label_world">WORLD</string>
+    <string name="label_time">TIME</string>
+    <string name="label_lives">x</string>
+    <string name="label_top">TOP</string>
+    <string name="action_play_mario">PLAY MARIO</string>
+    <string name="action_play_luigi">PLAY LUIGI</string>
+    <string name="action_resume">RESUME</string>
+    <string name="action_restart">RESTART STAGE</string>
+    <string name="action_title">TITLE SCREEN</string>
+    <string name="action_try_again">TRY AGAIN</string>
+    <string name="action_play_again">PLAY AGAIN</string>
+    <string name="paused_title">PAUSED</string>
+    <string name="game_over_title">GAME OVER</string>
+    <string name="time_up_title">TIME UP</string>
+    <string name="world_clear_title">WORLD 1 CLEAR!</string>
+    <string name="world_clear_subtitle">THANK YOU MARIO! BOWSER IS DEFEATED</string>
+</resources>
