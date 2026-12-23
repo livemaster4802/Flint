@@ -5,10 +5,12 @@ import org.json.JSONObject
 
 object LevelLoader {
     val WORLD_FILES = listOf(
-        "levels/level_1_1.json",
-        "levels/level_1_2.json",
-        "levels/level_1_3.json",
-        "levels/level_1_4.json"
+        "levels/level_1_1.json",       // 0: World 1-1
+        "levels/level_1_2.json",       // 1: World 1-2 (+ Warp Zone!)
+        "levels/level_1_3.json",       // 2: World 1-3
+        "levels/level_1_4.json",       // 3: World 1-4 (Bowser Castle)
+        "levels/level_1_1_bonus.json", // 4: 1-1 Bonus Underground Room
+        "levels/level_1_2_bonus.json"  // 5: 1-2 Bonus Underground Room
     )
 
     fun loadLevel(context: Context, index: Int): LevelData {
@@ -19,21 +21,25 @@ object LevelLoader {
         val gridJson = json.getJSONArray("grid")
         val grid = List(gridJson.length()) { i -> gridJson.getString(i) }
 
+        val tilesJson = json.getJSONArray("tiles")
+        val tiles = List(tilesJson.length()) { r ->
+            val rowArr = tilesJson.getJSONArray(r)
+            IntArray(rowArr.length()) { c -> rowArr.getInt(c) }
+        }
+
         val blockItems = mutableMapOf<String, String>()
-        val itemsObj = json.optJSONObject("blockItems")
-        if (itemsObj != null) {
-            val keys = itemsObj.keys()
+        json.optJSONObject("blockItems")?.let { obj ->
+            val keys = obj.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
-                blockItems[k] = itemsObj.getString(k)
+                blockItems[k] = obj.getString(k)
             }
         }
 
         val enemies = mutableListOf<EnemySpawn>()
-        val enemiesArr = json.optJSONArray("enemies")
-        if (enemiesArr != null) {
-            for (i in 0 until enemiesArr.length()) {
-                val e = enemiesArr.getJSONObject(i)
+        json.optJSONArray("enemies")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val e = arr.getJSONObject(i)
                 val type = when (e.getString("type")) {
                     "goomba" -> EnemyType.GOOMBA
                     "goomba_ug" -> EnemyType.GOOMBA_UG
@@ -43,21 +49,14 @@ object LevelLoader {
                     "bowser" -> EnemyType.BOWSER
                     else -> EnemyType.GOOMBA
                 }
-                enemies.add(
-                    EnemySpawn(
-                        type = type,
-                        col = e.getDouble("col").toFloat(),
-                        row = e.getDouble("row").toFloat()
-                    )
-                )
+                enemies.add(EnemySpawn(type, e.getDouble("col").toFloat(), e.getDouble("row").toFloat()))
             }
         }
 
         val platforms = mutableListOf<PlatformSpawn>()
-        val platArr = json.optJSONArray("platforms")
-        if (platArr != null) {
-            for (i in 0 until platArr.length()) {
-                val p = platArr.getJSONObject(i)
+        json.optJSONArray("platforms")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val p = arr.getJSONObject(i)
                 val xCol = p.getDouble("x").toFloat()
                 val yRow = p.getDouble("y").toFloat()
                 platforms.add(
@@ -77,10 +76,9 @@ object LevelLoader {
         }
 
         val firebars = mutableListOf<FirebarSpawn>()
-        val fbArr = json.optJSONArray("firebars")
-        if (fbArr != null) {
-            for (i in 0 until fbArr.length()) {
-                val fb = fbArr.getJSONObject(i)
+        json.optJSONArray("firebars")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val fb = arr.getJSONObject(i)
                 firebars.add(
                     FirebarSpawn(
                         col = fb.getInt("col"),
@@ -93,10 +91,9 @@ object LevelLoader {
         }
 
         val podoboos = mutableListOf<PodobooSpawn>()
-        val podArr = json.optJSONArray("podoboos")
-        if (podArr != null) {
-            for (i in 0 until podArr.length()) {
-                val pd = podArr.getJSONObject(i)
+        json.optJSONArray("podoboos")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val pd = arr.getJSONObject(i)
                 podoboos.add(
                     PodobooSpawn(
                         col = pd.getInt("col"),
@@ -107,18 +104,42 @@ object LevelLoader {
             }
         }
 
+        val pipes = mutableListOf<PipePortal>()
+        json.optJSONArray("pipes")?.let { arr ->
+            for (i in 0 until arr.length()) {
+                val pp = arr.getJSONObject(i)
+                pipes.add(
+                    PipePortal(
+                        col = pp.getInt("col"),
+                        row = pp.getInt("row"),
+                        widthCols = pp.optInt("widthCols", 2),
+                        dir = pp.optString("dir", "down"),
+                        targetLevel = pp.getInt("targetLevel"),
+                        spawnCol = pp.getInt("spawnCol"),
+                        spawnRow = pp.getInt("spawnRow"),
+                        exitFromPipe = pp.optBoolean("exitFromPipe", false),
+                        label = if (pp.has("label")) pp.getString("label") else null
+                    )
+                )
+            }
+        }
+
         val goalType = when (json.optString("goalType", "flag")) {
             "pipe" -> GoalType.PIPE
             "axe" -> GoalType.AXE
+            "none" -> GoalType.NONE
             else -> GoalType.FLAG
         }
+
+        val skyHex = json.getString("skyColor")
+        val skyInt = runCatching { android.graphics.Color.parseColor(skyHex) }.getOrDefault(0xFF5C94FC.toInt())
 
         return LevelData(
             id = json.getString("id"),
             title = json.getString("title"),
             palette = json.getString("palette"),
-            bgImagePath = json.getString("bgImage"),
-            skyColorHex = json.getString("skyColor"),
+            skyColorHex = skyHex,
+            skyColorInt = skyInt,
             cols = json.getInt("cols"),
             rows = json.getInt("rows"),
             timeLimit = json.getInt("timeLimit"),
@@ -133,11 +154,13 @@ object LevelLoader {
             bridgeRow = json.optInt("bridgeRow", -1),
             goalType = goalType,
             grid = grid,
+            tiles = tiles,
             blockItems = blockItems,
             enemies = enemies,
             platforms = platforms,
             firebars = firebars,
-            podoboos = podoboos
+            podoboos = podoboos,
+            pipes = pipes
         )
     }
 }

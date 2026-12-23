@@ -3,6 +3,7 @@ package com.example.game
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.SoundPool
+import android.os.SystemClock
 import com.example.R
 
 enum class Sfx(val resId: Int) {
@@ -31,9 +32,13 @@ enum class Sfx(val resId: Int) {
     WARNING(R.raw.smb_warning)
 }
 
+/**
+ * Lock-free, zero-boxing SFX engine backed by flat primitive arrays for sub-ms playback latency.
+ */
 class GameAudio(context: Context) {
+    private val sfxCount = Sfx.entries.size
     private val soundPool: SoundPool = SoundPool.Builder()
-        .setMaxStreams(8)
+        .setMaxStreams(12)
         .setAudioAttributes(
             AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_GAME)
@@ -42,42 +47,69 @@ class GameAudio(context: Context) {
         )
         .build()
 
-    private val loadedIds = mutableMapOf<Sfx, Int>()
-    private val readySet = mutableSetOf<Int>()
+    private val loadedIds = IntArray(sfxCount)
+    private val lastPlayedMs = LongArray(sfxCount)
+    // Sample IDs are small monotonic ints starting at 1; BooleanArray gives O(1) lock-free lookup
+    @Volatile private var readyFlags = BooleanArray(64)
 
-    @Volatile
-    var enabled: Boolean = true
+    @Volatile var enabled: Boolean = true
+    @Volatile var volume: Float = 0.9f
+    @Volatile var pitchCombos: Boolean = true
+
+    private var coinStreak = 0
+    private var lastCoinMs = 0L
 
     init {
         soundPool.setOnLoadCompleteListener { _, sampleId, status ->
-            if (status == 0) {
-                synchronized(readySet) { readySet.add(sampleId) }
+            if (status == 0 && sampleId >= 0) {
+                var flags = readyFlags
+                if (sampleId >= flags.size) {
+                    flags = flags.copyOf(sampleId + 32)
+                    readyFlags = flags
+                }
+                flags[sampleId] = true
             }
         }
-        Sfx.entries.forEach { sfx ->
-            val id = soundPool.load(context, sfx.resId, 1)
-            loadedIds[sfx] = id
+        val entries = Sfx.entries
+        for (i in 0 until sfxCount) {
+            loadedIds[i] = soundPool.load(context, entries[i].resId, 1)
         }
     }
 
-    fun play(sfx: Sfx, volume: Float = 0.9f, rate: Float = 1.0f) {
-        if (!enabled) return
-        val id = loadedIds[sfx] ?: return
-        val isReady = synchronized(readySet) { readySet.contains(id) }
-        if (isReady) {
-            soundPool.play(id, volume, volume, 1, 0, rate)
+    fun play(sfx: Sfx, gain: Float = 1.0f, rate: Float = 1.0f) {
+        if (!enabled || volume <= 0.01f) return
+        val ord = sfx.ordinal
+        val now = SystemClock.uptimeMillis()
+        val minGap = when (sfx) {
+            Sfx.BUMP -> 70L
+            Sfx.COIN -> 35L
+            else -> 25L
         }
+        if (now - lastPlayedMs[ord] < minGap) return
+        lastPlayedMs[ord] = now
+
+        val id = loadedIds[ord]
+        val flags = readyFlags
+        if (id <= 0 || id >= flags.size || !flags[id]) return
+
+        val finalRate = if (pitchCombos && sfx == Sfx.COIN) {
+            coinStreak = if (now - lastCoinMs < 650L) (coinStreak + 1).coerceAtMost(7) else 0
+            lastCoinMs = now
+            (1.0f + coinStreak * 0.045f).coerceIn(0.85f, 1.45f)
+        } else {
+            rate.coerceIn(0.5f, 2.0f)
+        }
+
+        val finalVol = (volume * gain).coerceIn(0f, 1f)
+        soundPool.play(id, finalVol, finalVol, 1, 0, finalRate)
     }
 
-    fun pauseAll() {
-        soundPool.autoPause()
+    fun playStomp(combo: Int) {
+        val pitch = if (pitchCombos) (0.98f + (combo - 1).coerceAtLeast(0) * 0.08f).coerceAtMost(1.5f) else 1.0f
+        play(Sfx.STOMP, gain = 1.0f, rate = pitch)
     }
 
-    fun resumeAll() {
-        if (enabled) soundPool.autoResume()
-    }
-
-    fun release() {
-        soundPool.release()
-    }
+    fun pauseAll() = soundPool.autoPause()
+    fun resumeAll() { if (enabled) soundPool.autoResume() }
+    fun release() = soundPool.release()
 }

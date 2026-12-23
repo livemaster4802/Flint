@@ -1,0 +1,476 @@
+{
+  "tilePx": 32,
+  "count": 94,
+  "tiles": {
+    "1": {
+      "file": "tile_001_deco.png",
+      "role": "DECO",
+      "used": 36
+    },
+    "2": {
+      "file": "tile_002_deco.png",
+      "role": "DECO",
+      "used": 56
+    },
+    "3": {
+      "file": "tile_003_deco.png",
+      "role": "DECO",
+      "used": 36
+    },
+    "4": {
+      "file": "tile_004_flagpole.png",
+      "role": "FLAGPOLE",
+      "used": 2
+    },
+    "5": {
+      "file": "tile_005_deco.png",
+      "role": "DECO",
+      "used": 36
+    },
+    "6": {
+      "file": "tile_006_deco.png",
+      "role": "DECO",
+      "used": 55
+    },
+    "7": {
+      "file": "tile_007_deco.png",
+      "role": "DECO",
+      "used": 35
+    },
+    "8": {
+      "file": "tile_008_flagpole.png",
+      "role": "FLAGPOLE",
+      "used": 2
+    },
+    "9": {
+      "file": "tile_009_flagpole.png",
+      "role": "FLAGPOLE",
+      "used": 2
+    },
+    "10": {
+      "file": "tile_010_solid.png",
+      "role": "SOLID",
+      "used": 126
+    },
+    "11": {
+      "file": "tile_011_flagpole.png",
+      "role": "FLAGPOLE",
+      "used": 14
+    },
+    "12": {
+      "file": "tile_012_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "13": {
+      "file": "tile_013_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "14": {
+      "file": "tile_014_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "15": {
+      "file": "tile_015_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "16": {
+      "file": "tile_016_deco.png",
+      "role": "DECO",
+      "used": 19
+    },
+    "17": {
+      "file": "tile_017_pipe_top.png",
+      "role": "PIPE_TOP",
+      "used": 6
+    },
+    "18": {
+      "file": "tile_018_pipe_top.png",
+      "role": "PIPE_TOP",
+      "used": 6
+    },
+    "19": {
+      "file": "tile_019_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "20": {
+      "file": "tile_020_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "21": {
+      "file": "tile_021_deco.png",
+      "role": "DECO",
+      "used": 3
+    },
+    "22": {
+      "file": "tile_022_deco.png",
+      "role": "DECO",
+      "used": 62
+    },
+    "23": {
+      "file": "tile_023_deco.png",
+      "role": "DECO",
+      "used": 3
+    },
+    "24": {
+      "file": "tile_024_deco.png",
+      "role": "DECO",
+      "used": 10
+    },
+    "25": {
+      "file": "tile_025_solid.png",
+      "role": "SOLID",
+      "used": 11
+    },
+    "26": {
+      "file": "tile_026_solid.png",
+      "role": "SOLID",
+      "used": 11
+    },
+    "27": {
+      "file": "tile_027_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "28": {
+      "file": "tile_028_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "29": {
+      "file": "tile_029_deco.png",
+      "role": "DECO",
+      "used": 14
+    },
+    "30": {
+      "file": "tile_030_deco.png",
+      "role": "DECO",
+      "used": 15
+    },
+    "31": {
+      "file": "tile_031_deco.png",
+      "role": "DECO",
+      "used": 15
+    },
+    "32": {
+      "file": "tile_032_deco.png",
+      "role": "DECO",
+      "used": 14
+    },
+    "33": {
+      "file": "tile_033_deco.png",
+      "role": "DECO",
+      "used": 8
+    },
+    "34": {
+      "file": "tile_034_deco.png",
+      "role": "DECO",
+      "used": 5
+    },
+    "35": {
+      "file": "tile_035_deco.png",
+      "role": "DECO",
+      "used": 5
+    },
+    "36": {
+      "file": "tile_036_deco.png",
+      "role": "DECO",
+      "used": 9
+    },
+    "37": {
+      "file": "tile_037_deco.png",
+      "role": "DECO",
+      "used": 19
+    },
+    "38": {
+      "file": "tile_038_deco.png",
+      "role": "DECO",
+      "used": 11
+    },
+    "39": {
+      "file": "tile_039_solid.png",
+      "role": "SOLID",
+      "used": 510
+    },
+    "40": {
+      "file": "tile_040_solid.png",
+      "role": "SOLID",
+      "used": 392
+    },
+    "41": {
+      "file": "tile_041_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "42": {
+      "file": "tile_042_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "43": {
+      "file": "tile_043_solid.png",
+      "role": "SOLID",
+      "used": 32
+    },
+    "44": {
+      "file": "tile_044_solid.png",
+      "role": "SOLID",
+      "used": 16
+    },
+    "45": {
+      "file": "tile_045_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "46": {
+      "file": "tile_046_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "47": {
+      "file": "tile_047_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "48": {
+      "file": "tile_048_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "49": {
+      "file": "tile_049_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "50": {
+      "file": "tile_050_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "51": {
+      "file": "tile_051_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "52": {
+      "file": "tile_052_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "53": {
+      "file": "tile_053_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "54": {
+      "file": "tile_054_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "55": {
+      "file": "tile_055_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "56": {
+      "file": "tile_056_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "57": {
+      "file": "tile_057_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "58": {
+      "file": "tile_058_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "59": {
+      "file": "tile_059_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "60": {
+      "file": "tile_060_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "61": {
+      "file": "tile_061_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "62": {
+      "file": "tile_062_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "63": {
+      "file": "tile_063_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "64": {
+      "file": "tile_064_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "65": {
+      "file": "tile_065_deco.png",
+      "role": "DECO",
+      "used": 1
+    },
+    "66": {
+      "file": "tile_066_solid.png",
+      "role": "SOLID",
+      "used": 36
+    },
+    "67": {
+      "file": "tile_067_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "68": {
+      "file": "tile_068_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "69": {
+      "file": "tile_069_pipe_top.png",
+      "role": "PIPE_TOP",
+      "used": 6
+    },
+    "70": {
+      "file": "tile_070_pipe_top.png",
+      "role": "PIPE_TOP",
+      "used": 6
+    },
+    "71": {
+      "file": "tile_071_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "72": {
+      "file": "tile_072_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "73": {
+      "file": "tile_073_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "74": {
+      "file": "tile_074_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "75": {
+      "file": "tile_075_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "76": {
+      "file": "tile_076_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "77": {
+      "file": "tile_077_pipe_horiz.png",
+      "role": "PIPE_HORIZ",
+      "used": 3
+    },
+    "78": {
+      "file": "tile_078_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "79": {
+      "file": "tile_079_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "80": {
+      "file": "tile_080_solid.png",
+      "role": "SOLID",
+      "used": 406
+    },
+    "81": {
+      "file": "tile_081_oneway.png",
+      "role": "ONEWAY",
+      "used": 17
+    },
+    "82": {
+      "file": "tile_082_oneway.png",
+      "role": "ONEWAY",
+      "used": 48
+    },
+    "83": {
+      "file": "tile_083_oneway.png",
+      "role": "ONEWAY",
+      "used": 17
+    },
+    "84": {
+      "file": "tile_084_deco.png",
+      "role": "DECO",
+      "used": 241
+    },
+    "85": {
+      "file": "tile_085_solid.png",
+      "role": "SOLID",
+      "used": 999
+    },
+    "86": {
+      "file": "tile_086_solid.png",
+      "role": "SOLID",
+      "used": 11
+    },
+    "87": {
+      "file": "tile_087_lava.png",
+      "role": "LAVA",
+      "used": 21
+    },
+    "88": {
+      "file": "tile_088_lava.png",
+      "role": "LAVA",
+      "used": 23
+    },
+    "89": {
+      "file": "tile_089_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "90": {
+      "file": "tile_090_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "91": {
+      "file": "tile_091_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "92": {
+      "file": "tile_092_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "93": {
+      "file": "tile_093_deco.png",
+      "role": "DECO",
+      "used": 0
+    },
+    "94": {
+      "file": "tile_094_deco.png",
+      "role": "DECO",
+      "used": 0
+    }
+  }
+}

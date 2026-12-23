@@ -5,30 +5,107 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import org.json.JSONObject
 
 class SpriteBank(private val context: Context) {
-    private val cache = mutableMapOf<String, ImageBitmap>()
+    private val bmpCache = HashMap<String, Bitmap>(160)
+    private val imgCache = HashMap<String, ImageBitmap>(32)
+
     private val opts = BitmapFactory.Options().apply {
         inScaled = false
         inPreferredConfig = Bitmap.Config.ARGB_8888
+        inPremultiplied = true
     }
 
-    fun get(path: String): ImageBitmap {
-        return cache.getOrPut(path) {
-            context.assets.open(path).use { stream ->
-                val bmp = BitmapFactory.decodeStream(stream, null, opts)
-                    ?: error("Missing sprite asset: $path")
-                bmp.asImageBitmap()
+    lateinit var atlasBitmap: Bitmap
+        private set
+    lateinit var atlasMeta: TileAtlasMeta
+        private set
+    private var fastTileRoles: Array<TileRole> = emptyArray()
+    private var tileBitmaps: Array<Bitmap?> = emptyArray()
+
+    // Direct O(1) cached bitmap lookups for zero String allocation in GameCanvas
+    @Volatile var loaded: Boolean = false
+        private set
+
+    fun raw(path: String): Bitmap {
+        return synchronized(bmpCache) {
+            bmpCache.getOrPut(path) {
+                context.assets.open(path).use { stream ->
+                    BitmapFactory.decodeStream(stream, null, opts)
+                        ?: error("Missing sprite asset: $path")
+                }
             }
         }
     }
 
+    fun rawSprite(name: String): Bitmap = raw("sprites/$name.png")
+
+    fun getTileBitmap(tileId: Int): Bitmap? {
+        val arr = tileBitmaps
+        if (tileId <= 0 || tileId >= arr.size) return null
+        return arr[tileId]
+    }
+
+    fun get(path: String): ImageBitmap {
+        return imgCache.getOrPut(path) { raw(path).asImageBitmap() }
+    }
+
     fun sprite(name: String): ImageBitmap = get("sprites/$name.png")
 
-    fun preloadCore() {
+    fun tileRole(tileId: Int): TileRole {
+        val arr = fastTileRoles
+        if (tileId <= 0 || tileId >= arr.size) return TileRole.AIR
+        return arr[tileId]
+    }
+
+    /**
+     * Loads individual per-block tile PNGs from assets/tiles/, unified fallback atlas,
+     * and all sprite sheets while reporting real progress to the Loading Screen.
+     */
+    fun preloadAll(onProgress: (progress: Float, label: String) -> Unit = { _, _ -> }) {
+        onProgress(0.05f, "LOADING TILE INDEX...")
+        atlasBitmap = raw("atlas/tiles_atlas.png")
+        val metaRaw = context.assets.open("atlas/tiles_meta.json").bufferedReader().use { it.readText() }
+        val metaJson = JSONObject(metaRaw)
+        val rolesJson = metaJson.getJSONArray("roles")
+        val roles = Array(rolesJson.length()) { i -> TileRole.fromString(rolesJson.getString(i)) }
+        fastTileRoles = roles
+        val count = metaJson.getInt("count")
+        atlasMeta = TileAtlasMeta(
+            cols = metaJson.getInt("cols"),
+            count = count,
+            roles = roles.toList(),
+            tilePx = metaJson.optInt("tilePx", 32)
+        )
+
+        // Load every separated individual per-block PNG extracted from the world images
+        val tilesArr = arrayOfNulls<Bitmap>(count)
+        runCatching {
+            val idxRaw = context.assets.open("tiles/tiles_index.json").bufferedReader().use { it.readText() }
+            val idxJson = JSONObject(idxRaw).getJSONObject("tiles")
+            val keys = idxJson.keys()
+            var done = 0
+            val total = idxJson.length().coerceAtLeast(1)
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val tid = key.toIntOrNull() ?: continue
+                if (tid in 1 until count) {
+                    val file = idxJson.getJSONObject(key).getString("file")
+                    tilesArr[tid] = raw("tiles/$file")
+                }
+                done++
+                if (done % 12 == 0 || done == total) {
+                    onProgress(0.08f + 0.34f * (done.toFloat() / total), "LOADING WORLD BLOCKS ($done/$total)...")
+                }
+            }
+        }
+        tileBitmaps = tilesArr
+
+        onProgress(0.45f, "LOADING OBJECT SPRITES...")
         val core = listOf(
             "title_logo",
-            "flag_green",
+            "flag_green", "flag_castle",
             "mushroom_super", "mushroom_1up",
             "fire_flower_1", "fire_flower_2", "fire_flower_3",
             "star_1", "star_2", "star_3",
@@ -45,12 +122,18 @@ class SpriteBank(private val context: Context) {
             "fireball", "fireball_2",
             "fire_boom1", "fire_boom2", "fire_boom3"
         )
-        core.forEach { sprite(it) }
+        for (i in core.indices) {
+            rawSprite(core[i])
+        }
+
+        onProgress(0.60f, "LOADING BLOCK TEXTURES...")
         for (pal in listOf("ow", "ug", "cs")) {
             for (n in listOf("qblock_${pal}_1", "qblock_${pal}_2", "qblock_${pal}_3", "empty_$pal", "brick_$pal", "debris_$pal")) {
-                sprite(n)
+                rawSprite(n)
             }
         }
+
+        onProgress(0.72f, "LOADING CHARACTERS...")
         for (char in listOf("mario", "luigi")) {
             for (sz in listOf("small", "big", "fire")) {
                 val poses = if (sz == "small") {
@@ -58,12 +141,10 @@ class SpriteBank(private val context: Context) {
                 } else {
                     listOf("idle", "walk1", "walk2", "walk3", "skid", "jump", "crouch", "climb")
                 }
-                poses.forEach { sprite("${char}_${sz}_${it}") }
+                for (pose in poses) rawSprite("${char}_${sz}_$pose")
             }
         }
-    }
-
-    fun clearLevels() {
-        cache.keys.removeAll { it.startsWith("levels/") }
+        loaded = true
+        onProgress(0.80f, "PREPARING WORLD MAP...")
     }
 }
