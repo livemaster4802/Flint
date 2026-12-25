@@ -106,6 +106,7 @@ class SpriteBank(private val context: Context) {
         val core = listOf(
             "title_logo",
             "flag_green", "flag_castle",
+            "checkpoint_off", "checkpoint_on",
             "mushroom_super", "mushroom_1up",
             "fire_flower_1", "fire_flower_2", "fire_flower_3",
             "star_1", "star_2", "star_3",

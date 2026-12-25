@@ -177,6 +177,8 @@ private class FastSpriteCache(private val sprites: SpriteBank) {
     lateinit var axes: Array<Bitmap>
     lateinit var flagGreen: Bitmap
     lateinit var flagCastle: Bitmap
+    lateinit var checkpointOff: Bitmap
+    lateinit var checkpointOn: Bitmap
     lateinit var mushroomSuper: Bitmap
     lateinit var mushroom1Up: Bitmap
     lateinit var fireFlowers: Array<Bitmap>
@@ -215,6 +217,8 @@ private class FastSpriteCache(private val sprites: SpriteBank) {
             axes = Array(3) { sprites.rawSprite("axe_${it + 1}") }
             flagGreen = sprites.rawSprite("flag_green")
             flagCastle = sprites.rawSprite("flag_castle")
+            checkpointOff = sprites.rawSprite("checkpoint_off")
+            checkpointOn = sprites.rawSprite("checkpoint_on")
             mushroomSuper = sprites.rawSprite("mushroom_super")
             mushroom1Up = sprites.rawSprite("mushroom_1up")
             fireFlowers = Array(3) { sprites.rawSprite("fire_flower_${it + 1}") }
@@ -407,7 +411,7 @@ fun GameCanvas(
             style = Paint.Style.FILL
         }
     }
-    val cachedVigSize = remember { IntArray(2) }
+    val cachedVigSize = remember { IntArray(3) }
     val starFilters = remember {
         arrayOf(
             PorterDuffColorFilter(0x88FCFC54.toInt(), PorterDuff.Mode.SRC_ATOP),
@@ -513,6 +517,7 @@ fun GameCanvas(
         map
     }
 
+    val cachedCastleTop = remember { intArrayOf(-1, -1) } // [levelLoadToken, castleTopRow]
     val srcRect = remember { Rect() }
     val dstRect = remember { Rect() }
     val glowSrcRect = remember { Rect(0, 0, 64, 64) }
@@ -646,28 +651,82 @@ fun GameCanvas(
             }
         }
 
-        // Flagpole green pennant attached pixel-perfectly flush to pole shaft (x = flagCol * 16 + 7)!
-        if (level.flagCol >= 0 && level.goalType == GoalType.FLAG) {
-            val flutter = sin(t * 7f) * 0.04f
-            blitSprite(
-                fastSprites.flagGreen,
-                level.flagCol * TILE_SIZE - 9f,
-                engine.flagY,
-                16f, 16f,
-                squashX = 1f + flutter
-            )
+        // Mid-level Checkpoint Flag (silver lowered pole -> golden raised checkered banner with pulse halo!)
+        if (level.checkpointCol >= 0) {
+            val cpX = level.checkpointCol * TILE_SIZE
+            val cpBottomY = (level.checkpointRow + 1) * TILE_SIZE
+            if (cpX + 18f >= visLeft && cpX - 4f <= visRight) {
+                val active = engine.isCheckpointReached()
+                val bmp = if (active) fastSprites.checkpointOn else fastSprites.checkpointOff
+                val cpTopY = cpBottomY - 32f
+                val animT = engine.checkpointAnimTimer
+                val popScaleY = if (active && animT < 0.45f) {
+                    1f + sin((animT / 0.45f) * 3.14159f) * 0.22f
+                } else 1f
+                val popScaleX = if (active && animT < 0.45f) {
+                    1f - sin((animT / 0.45f) * 3.14159f) * 0.12f
+                } else 1f
+                blitSprite(
+                    bmp,
+                    cpX - 1f,
+                    cpTopY,
+                    16f,
+                    32f,
+                    squashX = popScaleX,
+                    squashY = popScaleY,
+                    anchorFeet = true
+                )
+            }
         }
 
-        // Castle victory rising crimson & gold pennant
+        // Flagpole green pennant attached pixel-perfectly flush to pole shaft (right edge pinned at flagCol * 16 + 7)!
+        if (level.flagCol >= 0 && level.goalType == GoalType.FLAG) {
+            val flutter = sin(t * 7f) * 0.045f
+            val fg = fastSprites.flagGreen
+            val rightPx = sx(level.flagCol * TILE_SIZE + 7f)
+            val leftPx = sx(level.flagCol * TILE_SIZE - 9f)
+            val topPx = sy(engine.flagY)
+            val botPx = sy(engine.flagY + 16f)
+            srcRect.set(0, 0, fg.width, fg.height)
+            dstRect.set(leftPx, topPx, rightPx, botPx)
+            fbCanvas.save()
+            // Pivot at right edge (pole attachment!) so pennant tip flutters without EVER detaching from pole
+            fbCanvas.scale(1f + flutter, 1f, rightPx.toFloat(), (topPx + botPx) * 0.5f)
+            fbCanvas.drawBitmap(fg, srcRect, dstRect, bmpPaint)
+            fbCanvas.restore()
+        }
+
+        // Castle victory rising crimson & gold pennant (computed from actual parapet height for both 1-1 & 1-3!)
         if (level.castleCol >= 0 && engine.castleFlagRaise > 0f) {
+            if (cachedCastleTop[0] != engine.levelLoadToken) {
+                cachedCastleTop[0] = engine.levelLoadToken
+                val cCol = (level.castleCol + 2).coerceIn(0, level.cols - 1)
+                var topRow = 8
+                for (r in 0 until level.rows) {
+                    if (r < level.tiles.size && cCol < level.tiles[r].size && level.tiles[r][cCol] > 0) {
+                        topRow = r
+                        break
+                    }
+                }
+                cachedCastleTop[1] = topRow
+            }
+            val roofY = cachedCastleTop[1] * TILE_SIZE
             val flutter = sin(t * 8f) * 0.05f
-            blitSprite(
-                fastSprites.flagCastle,
-                (level.castleCol + 2) * TILE_SIZE,
-                (8.3f * TILE_SIZE) - engine.castleFlagRaise,
-                16f, 16f,
-                squashX = 1f + flutter
-            )
+            val fc = fastSprites.flagCastle
+            val wx = (level.castleCol + 2) * TILE_SIZE
+            val wy = roofY - engine.castleFlagRaise + 4f
+            val topClip = sy(roofY).toFloat()
+            val fl = sx(wx)
+            val fr = sx(wx + 16f)
+            val ft = sy(wy)
+            val fb = sy(wy + 16f)
+            srcRect.set(0, 0, fc.width, fc.height)
+            dstRect.set(fl, ft, fr, fb)
+            fbCanvas.save()
+            fbCanvas.clipRect(fl.toFloat() - 4f, 0f, fr.toFloat() + 4f, topClip)
+            fbCanvas.scale(1f + flutter, 1f, (fl + fr) * 0.5f, (ft + fb) * 0.5f)
+            fbCanvas.drawBitmap(fc, srcRect, dstRect, bmpPaint)
+            fbCanvas.restore()
         }
 
         // Castle Axe
@@ -837,11 +896,17 @@ fun GameCanvas(
                     if (r < tilesGrid.size && c < tilesGrid[r].size) {
                         val tid = tilesGrid[r][c]
                         if (tid > 0 && sprites.tileRole(tid) == TileRole.SOLID) {
-                            val ax = (tid % atlasCols) * tilePx
-                            val ay = (tid / atlasCols) * tilePx
-                            srcRect.set(ax, ay, ax + tilePx, ay + tilePx)
+                            val individual = sprites.getTileBitmap(tid)
                             dstRect.set(sx(c * TILE_SIZE), sy(r * TILE_SIZE), sx((c + 1) * TILE_SIZE), sy((r + 1) * TILE_SIZE))
-                            fbCanvas.drawBitmap(atlas, srcRect, dstRect, bmpPaint)
+                            if (individual != null && !individual.isRecycled) {
+                                srcRect.set(0, 0, individual.width, individual.height)
+                                fbCanvas.drawBitmap(individual, srcRect, dstRect, bmpPaint)
+                            } else {
+                                val ax = (tid % atlasCols) * tilePx
+                                val ay = (tid / atlasCols) * tilePx
+                                srcRect.set(ax, ay, ax + tilePx, ay + tilePx)
+                                fbCanvas.drawBitmap(atlas, srcRect, dstRect, bmpPaint)
+                            }
                         }
                     }
                 }
@@ -989,6 +1054,12 @@ fun GameCanvas(
                 }
             }
 
+            // Active checkpoint golden beacon glow
+            if (level.checkpointCol >= 0 && engine.isCheckpointReached()) {
+                val cx = level.checkpointCol * TILE_SIZE + 8f
+                val cy = (level.checkpointRow + 1) * TILE_SIZE - 24f
+                gpuGlow(glowGold, cx, cy, 22f + pulse * 4f, 0.44f * bloomAmt)
+            }
             // Axe, Items, Firebars, Podoboos, Fireballs, Bowser flames, Muzzle flash, Starman, Pipes
             if (level.axeCol >= 0 && !engine.axeCollected) {
                 val ax = level.axeCol * TILE_SIZE + 8f
@@ -1056,8 +1127,9 @@ fun GameCanvas(
         // GPU vignette & optional CRT scanlines
         if (settings.postProcessingEnabled || settings.scanlinesEnabled) {
             val iw = viewW.toInt(); val ih = viewH.toInt()
-            if (cachedVigSize[0] != iw || cachedVigSize[1] != ih) {
-                cachedVigSize[0] = iw; cachedVigSize[1] = ih
+            val scanFlag = if (settings.scanlinesEnabled) 1 else 0
+            if (cachedVigSize[0] != iw || cachedVigSize[1] != ih || cachedVigSize[2] != scanFlag) {
+                cachedVigSize[0] = iw; cachedVigSize[1] = ih; cachedVigSize[2] = scanFlag
                 val vr = maxOf(viewW, viewH) * 0.72f
                 vignettePaint.shader = RadialGradient(
                     viewW * 0.5f, viewH * 0.5f, vr,

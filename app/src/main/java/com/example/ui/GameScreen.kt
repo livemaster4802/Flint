@@ -141,7 +141,10 @@ fun GameScreen(viewModel: GameViewModel) {
                 showSettings ||
                 hud.phase == GamePhase.PLAYING ||
                 hud.phase == GamePhase.PAUSED ||
-                hud.phase == GamePhase.OVERWORLD_MAP
+                hud.phase == GamePhase.OVERWORLD_MAP ||
+                hud.phase == GamePhase.GAME_OVER ||
+                hud.phase == GamePhase.TIME_UP ||
+                hud.phase == GamePhase.WORLD_CLEAR
             )
     ) {
         when {
@@ -150,6 +153,9 @@ fun GameScreen(viewModel: GameViewModel) {
             hud.phase == GamePhase.PLAYING -> viewModel.togglePause()
             hud.phase == GamePhase.PAUSED -> viewModel.returnToTitle()
             hud.phase == GamePhase.OVERWORLD_MAP -> viewModel.returnToTitle()
+            hud.phase == GamePhase.GAME_OVER ||
+                hud.phase == GamePhase.TIME_UP ||
+                hud.phase == GamePhase.WORLD_CLEAR -> viewModel.returnToTitle()
         }
     }
 
@@ -216,7 +222,7 @@ fun GameScreen(viewModel: GameViewModel) {
                 onSoundClick = { viewModel.toggleQuickMute() },
                 onSettingsClick = {
                     if (hud.phase == GamePhase.PLAYING) viewModel.togglePause()
-                    showSettings = true
+                    if (hud.phase == GamePhase.PLAYING || hud.phase == GamePhase.PAUSED) showSettings = true
                 },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
@@ -307,7 +313,6 @@ fun GameScreen(viewModel: GameViewModel) {
                 onSelectChar = { selectedChar = it },
                 onSelectStage = { selectedStage = it },
                 onStart = { viewModel.startGame(selectedChar, selectedStage) },
-                onOpenWorldMap = { viewModel.openWorldMap() },
                 onOpenSettings = { showSettings = true }
             )
         }
@@ -493,14 +498,28 @@ private fun ArcadeHud(
                     modifier = Modifier.size(21.dp)
                 )
             }
-            IconButton(onClick = onSettingsClick, modifier = Modifier.testTag("hud_settings_button")) {
-                Icon(Icons.Filled.Settings, "Settings", tint = NesHudWhite, modifier = Modifier.size(21.dp))
+            val canPauseOrCfg = hud.phase == GamePhase.PLAYING || hud.phase == GamePhase.PAUSED
+            IconButton(
+                onClick = onSettingsClick,
+                enabled = canPauseOrCfg,
+                modifier = Modifier.testTag("hud_settings_button")
+            ) {
+                Icon(
+                    Icons.Filled.Settings,
+                    "Settings",
+                    tint = if (canPauseOrCfg) NesHudWhite else NesHudWhite.copy(alpha = 0.35f),
+                    modifier = Modifier.size(21.dp)
+                )
             }
-            IconButton(onClick = onPauseClick, modifier = Modifier.testTag("pause_button")) {
+            IconButton(
+                onClick = onPauseClick,
+                enabled = canPauseOrCfg,
+                modifier = Modifier.testTag("pause_button")
+            ) {
                 Icon(
                     Icons.Filled.Pause,
                     contentDescription = stringResource(R.string.cd_pause),
-                    tint = NesHudWhite,
+                    tint = if (canPauseOrCfg) NesHudWhite else NesHudWhite.copy(alpha = 0.35f),
                     modifier = Modifier.size(23.dp)
                 )
             }
@@ -519,7 +538,7 @@ private fun HudColumn(label: String, value: String, valueColor: Color = NesHudWh
 
 /**
  * Left-aligned modern main menu sweeping neutral frosted blur across the left panel
- * with animated floating title, breathing halo, pulsing CTA glow, and World Map launcher.
+ * with animated floating title, breathing halo, and pulsing CTA glow.
  */
 @Composable
 private fun RemadeMainMenu(
@@ -532,7 +551,6 @@ private fun RemadeMainMenu(
     onSelectChar: (PlayerCharacter) -> Unit,
     onSelectStage: (Int) -> Unit,
     onStart: () -> Unit,
-    onOpenWorldMap: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
     val leftAlpha = if (blurFallback) 0xE2 else 0xB8
@@ -723,7 +741,7 @@ private fun RemadeMainMenu(
 
             Spacer(Modifier.height(vGap + 2.dp))
 
-            // Primary Actions Row: START GAME + WORLD MAP + SETTINGS
+            // Primary Actions Row: START GAME + SETTINGS
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Button(
                     onClick = onStart,
@@ -737,20 +755,6 @@ private fun RemadeMainMenu(
                     Icon(Icons.Filled.PlayArrow, null, tint = NesCoinYellow, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text("START", style = MaterialTheme.typography.titleMedium.copy(fontSize = 10.sp), color = NesHudWhite)
-                }
-
-                Button(
-                    onClick = onOpenWorldMap,
-                    colors = ButtonDefaults.buttonColors(containerColor = NesLuigiGreen),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .border(1.5.dp, Color(0x66FFFFFF), RoundedCornerShape(12.dp))
-                        .testTag("menu_world_map_button")
-                ) {
-                    Icon(Icons.Filled.Map, "World map", tint = NesHudWhite, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("MAP", style = MaterialTheme.typography.labelSmall.copy(fontSize = 8.sp), color = NesHudWhite)
                 }
 
                 Button(

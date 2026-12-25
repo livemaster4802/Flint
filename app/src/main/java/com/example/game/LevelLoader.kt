@@ -160,7 +160,9 @@ object LevelLoader {
             platforms = platforms,
             firebars = firebars,
             podoboos = podoboos,
-            pipes = pipes
+            pipes = pipes,
+            checkpointCol = json.optInt("checkpointCol", -1),
+            checkpointRow = json.optInt("checkpointRow", -1)
         )
     }
 }

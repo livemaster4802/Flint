@@ -55,6 +55,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -138,8 +139,10 @@ fun OverworldMapScreen(
                 )
             )
     ) {
+        val density = LocalDensity.current
         val wPx = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val hPx = constraints.maxHeight.toFloat().coerceAtLeast(1f)
+        val u = minOf(wPx, hPx) / 400f // responsive design unit across phones & tablets
 
         // Scenic animated world canvas
         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -150,14 +153,16 @@ fun OverworldMapScreen(
             for (i in 0 until 5) {
                 val cx = ((i * 0.24f + cloudShift) % 1.2f - 0.1f) * w
                 val cy = h * (0.10f + (i % 3) * 0.06f)
+                val cw = (68f + (i % 2) * 26f) * u
+                val ch = 22f * u
                 drawRoundRect(
                     Color.White.copy(alpha = 0.72f),
                     Offset(cx, cy),
-                    Size(74f + (i % 2) * 28f, 24f),
-                    CornerRadius(16f, 16f)
+                    Size(cw, ch),
+                    CornerRadius(14f * u, 14f * u)
                 )
-                drawCircle(Color.White.copy(alpha = 0.72f), radius = 18f, center = Offset(cx + 26f, cy + 2f))
-                drawCircle(Color.White.copy(alpha = 0.72f), radius = 14f, center = Offset(cx + 50f, cy + 5f))
+                drawCircle(Color.White.copy(alpha = 0.72f), radius = 16f * u, center = Offset(cx + 24f * u, cy + 2f * u))
+                drawCircle(Color.White.copy(alpha = 0.72f), radius = 13f * u, center = Offset(cx + 46f * u, cy + 5f * u))
             }
 
             // Lush green rolling island terrain
@@ -175,23 +180,27 @@ fun OverworldMapScreen(
             )
 
             // Dark lava moat around Bowser Castle (1-4)
-            val moatCenter = Offset(w * 0.85f, h * 0.38f)
+            val moatCenter = Offset(w * 0.85f, h * 0.36f)
+            val mw = 152f * u
+            val mh = 68f * u
             drawOval(
                 Brush.radialGradient(listOf(Color(0xFFFF7A18), Color(0xFFB81E00), Color(0xFF3A0C00))),
-                topLeft = Offset(moatCenter.x - 86f, moatCenter.y - 34f),
-                size = Size(172f, 76f)
+                topLeft = Offset(moatCenter.x - mw * 0.5f, moatCenter.y - mh * 0.5f),
+                size = Size(mw, mh)
             )
             // Sparkling lake in center
+            val lw = 152f * u
+            val lh = 56f * u
             drawOval(
                 Brush.radialGradient(listOf(Color(0xFF56D8FF), Color(0xFF1882DC))),
                 topLeft = Offset(w * 0.24f, h * 0.56f),
-                size = Size(168f, 64f)
+                size = Size(lw, lh)
             )
             // Animated water sparkles
             for (s in 0 until 3) {
-                val sx = w * (0.28f + s * 0.035f) + sin(pulse * 3.14f + s) * 8f
+                val sx = w * (0.28f + s * 0.035f) + sin(pulse * 3.14f + s) * 8f * u
                 val sy = h * (0.60f + (s % 2) * 0.04f)
-                drawLine(Color.White.copy(alpha = 0.65f), Offset(sx, sy), Offset(sx + 14f, sy), strokeWidth = 2.5f, cap = StrokeCap.Round)
+                drawLine(Color.White.copy(alpha = 0.65f), Offset(sx, sy), Offset(sx + 14f * u, sy), strokeWidth = 2.5f * u, cap = StrokeCap.Round)
             }
 
             // Little stylized trees & hills across World 1
@@ -199,14 +208,14 @@ fun OverworldMapScreen(
             for ((idx, pt) in treeCoords.withIndex()) {
                 val tx = w * pt.first
                 val ty = h * pt.second
-                val sway = sin(pulse * 3.14f + idx) * 2.5f
-                drawRect(Color(0xFF6B421E), Offset(tx - 4f, ty + 6f), Size(8f, 14f))
-                drawCircle(Color(0xFF145E22), radius = 15f, center = Offset(tx + sway, ty))
-                drawCircle(Color(0xFF34B83C), radius = 12f, center = Offset(tx + sway - 2f, ty - 3f))
+                val sway = sin(pulse * 3.14f + idx) * 2.5f * u
+                drawRect(Color(0xFF6B421E), Offset(tx - 4f * u, ty + 6f * u), Size(8f * u, 14f * u))
+                drawCircle(Color(0xFF145E22), radius = 14f * u, center = Offset(tx + sway, ty))
+                drawCircle(Color(0xFF34B83C), radius = 11f * u, center = Offset(tx + sway - 2f * u, ty - 3f * u))
             }
 
             // Winding dotted golden road connecting 1-1 -> 1-2 -> 1-3 -> 1-4
-            val dashPath = PathEffect.dashPathEffect(floatArrayOf(12f, 10f), 0f)
+            val dashPath = PathEffect.dashPathEffect(floatArrayOf(11f * u, 9f * u), 0f)
             for (i in 0 until WORLD1_NODES.size - 1) {
                 val a = WORLD1_NODES[i]
                 val b = WORLD1_NODES[i + 1]
@@ -219,11 +228,11 @@ fun OverworldMapScreen(
                     quadraticTo(mx, my, bx, by)
                 }
                 val unlocked = i < hud.unlockedMaxStage
-                drawPath(seg, color = Color(0x55000000), style = Stroke(width = 12f, cap = StrokeCap.Round))
+                drawPath(seg, color = Color(0x55000000), style = Stroke(width = 11f * u, cap = StrokeCap.Round))
                 drawPath(
                     seg,
                     color = if (unlocked) NesCoinYellow else Color(0xFFE6D0A0),
-                    style = Stroke(width = 6f, cap = StrokeCap.Round, pathEffect = if (unlocked) null else dashPath)
+                    style = Stroke(width = 5.5f * u, cap = StrokeCap.Round, pathEffect = if (unlocked) null else dashPath)
                 )
             }
 
@@ -232,24 +241,26 @@ fun OverworldMapScreen(
             val by = toNode.ny * h
             drawCircle(
                 Brush.radialGradient(listOf(NesCoinYellow.copy(alpha = 0.55f + pulse * 0.25f), Color.Transparent)),
-                radius = 48f + pulse * 14f,
+                radius = (42f + pulse * 12f) * u,
                 center = Offset(bx, by)
             )
         }
 
-        // Interactive Stage Nodes (1-1, 1-2, 1-3, 1-4)
+        // Interactive Stage Nodes (DPI-accurate dead-center alignment on path!)
         WORLD1_NODES.forEach { node ->
             val unlocked = node.idx <= hud.unlockedMaxStage || node.idx == hud.overworldToStage
             val cleared = node.idx < hud.overworldToStage
             val isTarget = node.idx == hud.overworldToStage
+            val nodeDp = if (isTarget) 54.dp else 48.dp
+            val nodeRadiusPx = with(density) { (nodeDp / 2f).toPx() }
 
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
                     .offset {
                         IntOffset(
-                            (node.nx * wPx - 52f).roundToInt(),
-                            (node.ny * hPx - 30f).roundToInt()
+                            (node.nx * wPx - nodeRadiusPx).roundToInt(),
+                            (node.ny * hPx - nodeRadiusPx).roundToInt()
                         )
                     }
                     .clickable(enabled = unlocked) { onSelectStage(node.idx) }
@@ -257,7 +268,7 @@ fun OverworldMapScreen(
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
-                        .size(if (isTarget) 54.dp else 48.dp)
+                        .size(nodeDp)
                         .clip(CircleShape)
                         .background(
                             when {
@@ -293,16 +304,20 @@ fun OverworldMapScreen(
             }
         }
 
-        // Animated Mario/Luigi sprite walking smoothly along the winding path!
+        // Animated Mario/Luigi sprite walking smoothly dead-center above the golden path!
+        val spriteSizeDp = 38.dp
+        val spriteHalfPx = with(density) { (spriteSizeDp / 2f).toPx() }
+        val spriteStandPx = with(density) { 46.dp.toPx() }
+        val walkBobPx = with(density) { walkBob.dp.toPx() }
         Image(
             bitmap = sprites.sprite(spriteName),
             contentDescription = hud.character.displayName,
             modifier = Modifier
-                .size(40.dp)
+                .size(spriteSizeDp)
                 .offset {
                     IntOffset(
-                        (curNx * wPx - 20f).roundToInt(),
-                        (curNy * hPx - 58f + walkBob).roundToInt()
+                        (curNx * wPx - spriteHalfPx).roundToInt(),
+                        (curNy * hPx - spriteStandPx + walkBobPx).roundToInt()
                     )
                 }
         )
@@ -382,5 +397,3 @@ fun OverworldMapScreen(
         }
     }
 }
-
-private fun densityFactor(wPx: Float): Float = (wPx / 1280f).coerceIn(0.6f, 1.5f)

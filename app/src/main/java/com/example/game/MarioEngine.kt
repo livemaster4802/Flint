@@ -100,6 +100,29 @@ class MarioEngine(
     private var pendingSpawnCol: Int? = null
     private var pendingSpawnRow: Int? = null
 
+    // Mid-level checkpoint state
+    var checkpointActive: Boolean = false
+        private set
+    var checkpointLevelIdx: Int = -1
+        private set
+    var checkpointCol: Int = -1
+        private set
+    var checkpointRow: Int = -1
+        private set
+    var checkpointAnimTimer: Float = 0f
+        private set
+
+    fun clearCheckpoint() {
+        checkpointActive = false
+        checkpointLevelIdx = -1
+        checkpointCol = -1
+        checkpointRow = -1
+        checkpointAnimTimer = 0f
+    }
+
+    fun isCheckpointReached(): Boolean =
+        checkpointActive && checkpointLevelIdx == levelIndex && level.checkpointCol >= 0
+
     // Goal animations
     var flagY: Float = 48f
     var castleFlagRaise: Float = 0f
@@ -151,6 +174,7 @@ class MarioEngine(
         coins = 0
         lives = 3
         highScore = savedHighScore
+        clearCheckpoint()
         player.form = PlayerForm.SMALL
         loadLevel(firstLevel, keepForm = false, preserveTimer = false)
         // Brief scenic World 1 Overworld opening showing starting node before launching stage!
@@ -188,6 +212,7 @@ class MarioEngine(
         val lvl = loadLevelByIndex(target) ?: return
         levelIndex = target
         lastParentLevelIndex = target
+        clearCheckpoint()
         loadLevel(
             data = lvl,
             keepForm = true,
@@ -296,13 +321,11 @@ class MarioEngine(
             pipeTransition = null
         }
 
-        val pipeRimsTemp = ArrayList<Int>(64)
         val lavaTemp = ArrayList<Int>(64)
 
         for (r in 0 until data.rows) {
             val rowStr = data.grid[r]
             val rowOff = r * data.cols
-            val tileRow = if (r < data.tiles.size) data.tiles[r] else null
             for (c in 0 until data.cols) {
                 val ch = rowStr[c]
                 val cell = rowOff + c
@@ -329,16 +352,10 @@ class MarioEngine(
                 if (ch == 'L') {
                     lavaTemp.add((c shl 8) or r)
                 }
-                if (tileRow != null && c < tileRow.size) {
-                    val tid = tileRow[c]
-                    if (tid == 16 || tid == 17 || tid == 26 || tid == 27 || tid == 48 || tid == 49 || tid == 50 || tid == 51 || tid == 56 || tid == 57 || tid == 58 || tid == 59 || tid == 60 || tid == 61) {
-                        // Exact pipe rim/horiz tiles packed for zero-overhead foreground pass (verified dynamically via helper)
-                    }
-                }
             }
         }
         lavaPacked = IntArray(lavaTemp.size) { lavaTemp[it] }
-        pipeRimPacked = IntArray(pipeRimsTemp.size) { pipeRimsTemp[it] }
+        pipeRimPacked = IntArray(0)
 
         enemies.clear()
         for (i in 0 until data.enemies.size) {
@@ -628,12 +645,23 @@ class MarioEngine(
 
         val wantCrouch = down && player.onGround && player.form != PlayerForm.SMALL
         if (wantCrouch != player.crouching) {
-            val oldH = player.height
-            player.crouching = wantCrouch
-            player.y += (oldH - player.height)
-            if (wantCrouch) {
-                player.scaleX = 1.12f
-                player.scaleY = 0.88f
+            var canSwitch = true
+            if (!wantCrouch && player.form != PlayerForm.SMALL) {
+                // Prevent standing up directly into a solid ceiling block
+                val newTopY = player.y - (28f - 16f)
+                val checkRow = fastFloor((newTopY + 1f) * INV_TILE_SIZE)
+                val lc = fastFloor((player.x + 1f) * INV_TILE_SIZE)
+                val rc = fastFloor((player.x + player.width - 1f) * INV_TILE_SIZE)
+                if (isSolid(lc, checkRow) || isSolid(rc, checkRow)) canSwitch = false
+            }
+            if (canSwitch) {
+                val oldH = player.height
+                player.crouching = wantCrouch
+                player.y += (oldH - player.height)
+                if (wantCrouch) {
+                    player.scaleX = 1.12f
+                    player.scaleY = 0.88f
+                }
             }
         }
 
@@ -752,6 +780,7 @@ class MarioEngine(
         wasOnGroundLastFrame = player.onGround
 
         checkPlayerCoins()
+        checkCheckpoint(dt)
 
         if (player.y > WORLD_HEIGHT + 16f) {
             triggerDeath(isTimeUp = false)
@@ -768,6 +797,32 @@ class MarioEngine(
             player.animTime += dt * (0.80f + abs(player.vx) / 72f)
         } else {
             player.animTime += dt
+        }
+    }
+
+    private fun checkCheckpoint(dt: Float) {
+        val cpCol = level.checkpointCol
+        if (cpCol < 0) return
+        if (isCheckpointReached()) {
+            checkpointAnimTimer += dt
+            return
+        }
+        val cpX = cpCol * TILE_SIZE
+        val pyBottom = player.y + player.height
+        // Guard ceiling row (r <= 3) so 1-2 Warp Zone ceiling-runners don't grab underground checkpoint
+        if (pyBottom > 3.5f * TILE_SIZE && player.x + player.width >= cpX + 4f) {
+            checkpointActive = true
+            checkpointLevelIdx = levelIndex
+            checkpointCol = cpCol
+            checkpointRow = level.checkpointRow
+            checkpointAnimTimer = 0f
+            audio.play(Sfx.COIN, gain = 0.9f, rate = 1.25f)
+            showToast("CHECKPOINT!")
+            val fx = cpX + 6f
+            val fy = (level.checkpointRow + 1) * TILE_SIZE - 22f
+            floatingTexts.add(FloatingText(fx - 18f, fy - 12f, "CHECKPOINT"))
+            spawnSparkBurst(fx, fy, 0xFFFFD430, 12)
+            spawnSparkBurst(fx, fy, 0xFFE52521, 8)
         }
     }
 
@@ -1245,6 +1300,7 @@ class MarioEngine(
                             1 -> 1; 3 -> 3; 6 -> 6; else -> 3
                         }
                         player.x = flagX - 10f
+                        player.y = max(player.y, 2.0f * TILE_SIZE)
                         player.vx = 0f
                         player.vy = 0f
                         player.facingRight = true
@@ -1416,6 +1472,19 @@ class MarioEngine(
         stageClearTimer += dt
         updateVisualEffects(dt)
 
+        // Gently settle player onto the solid pillar if they jumped into the Axe
+        if (!player.onGround) {
+            player.vy = (player.vy + 680f * dt).coerceAtMost(280f)
+            player.y += player.vy * dt
+            val mc = fastFloor((player.x + player.width * 0.5f) * INV_TILE_SIZE)
+            val botRow = fastFloor((player.y + player.height) * INV_TILE_SIZE)
+            if (player.vy >= 0f && isSolid(mc, botRow)) {
+                player.y = botRow * TILE_SIZE - player.height
+                player.vy = 0f
+                player.onGround = true
+            }
+        }
+
         if (level.axeCol >= 0 && bridgeCollapseCol >= level.bridgeColStart) {
             bridgeCollapseTimer += dt
             if (bridgeCollapseTimer >= 0.08f) {
@@ -1430,7 +1499,7 @@ class MarioEngine(
                 if (bridgeCollapseCol < level.bridgeColStart) {
                     for (i in 0 until enemies.size) {
                         val e = enemies[i]
-                        if (e.type == EnemyType.BOWSER) {
+                        if (e.type == EnemyType.BOWSER && e.alive && !e.flipped) {
                             e.flipped = true
                             e.vy = 20f
                         }
@@ -1508,7 +1577,18 @@ class MarioEngine(
                 val targetIdx = if (level.goalType == GoalType.NONE) lastParentLevelIndex else levelIndex
                 levelIndex = targetIdx
                 val reload = loadLevelByIndex(targetIdx) ?: level
-                loadLevel(reload, keepForm = false, preserveTimer = false)
+                val useCheckpoint = checkpointActive && checkpointLevelIdx == targetIdx && checkpointCol >= 0
+                loadLevel(
+                    data = reload,
+                    keepForm = false,
+                    preserveTimer = false,
+                    overrideSpawnCol = if (useCheckpoint) checkpointCol else null,
+                    overrideSpawnRow = if (useCheckpoint) checkpointRow else null
+                )
+                if (useCheckpoint) {
+                    player.invulnTimer = 1.25f
+                    showToast("CHECKPOINT!")
+                }
                 phase = GamePhase.INTRO
                 introTimer = 1.45f
             }

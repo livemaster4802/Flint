@@ -106,8 +106,8 @@ fun LoadingScreen(
         // Subtle floating ambient stars behind the loader
         Canvas(modifier = Modifier.fillMaxSize()) {
             for (i in 0 until 14) {
-                val x = (i * 0.173f + 0.05f) % 1f * size.width
-                val y = ((i * 0.291f + sin(spin + i) * 0.02f) % 1f) * size.height
+                val x = (((i * 0.173f + 0.05f) % 1f) + 1f) % 1f * size.width
+                val y = (((i * 0.291f + sin(spin + i) * 0.02f) % 1f) + 1f) % 1f * size.height
                 val a = 0.15f + 0.25f * (sin(spin * 2f + i * 1.3f) * 0.5f + 0.5f)
                 drawCircle(
                     color = NesQuestionGold.copy(alpha = a),

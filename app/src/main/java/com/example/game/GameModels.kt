@@ -165,7 +165,8 @@ data class Enemy(
     var fireTimer: Float = 2.0f,
     var jumpTimer: Float = 1.6f,
     var patrolMinX: Float = 0f,
-    var patrolMaxX: Float = 0f
+    var patrolMaxX: Float = 0f,
+    var kickGraceTimer: Float = 0f
 ) {
     val width: Float
         get() = when (type) {
@@ -355,7 +356,9 @@ data class LevelData(
     val platforms: List<PlatformSpawn>,
     val firebars: List<FirebarSpawn>,
     val podoboos: List<PodobooSpawn>,
-    val pipes: List<PipePortal> = emptyList()
+    val pipes: List<PipePortal> = emptyList(),
+    val checkpointCol: Int = -1,
+    val checkpointRow: Int = -1
 )
 
 @Immutable

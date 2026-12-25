@@ -128,7 +128,6 @@ fun TouchControls(
                                         nx > 0.66f -> r = true
                                         else -> d = true
                                     }
-                                    if (ny > 0.74f && nx in 0.28f..0.72f) d = true
                                     change.consume()
                                 }
                             }

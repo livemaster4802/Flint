@@ -108,6 +108,7 @@ internal fun MarioEngine.updateEnemies(dt: Float) {
             if (e.x <= activeRight && e.x >= activeLeft) e.active = true else continue
         }
         e.animTime += dt
+        if (e.kickGraceTimer > 0f) e.kickGraceTimer = (e.kickGraceTimer - dt).coerceAtLeast(0f)
 
         if (e.squished) {
             e.squishTimer += dt
@@ -288,12 +289,13 @@ internal fun MarioEngine.updateEnemies(dt: Float) {
                         }
                     } else if (e.inShell && !e.shellMoving) {
                         e.shellMoving = true
+                        e.kickGraceTimer = 0.18f
                         val kickRight = player.x + player.width * 0.5f < e.x + e.width * 0.5f
                         e.vx = if (kickRight) 158f else -158f
                         e.x += if (kickRight) 4f else -4f
                         audio.play(Sfx.KICK)
                         addScore(400, e.x, e.y)
-                    } else {
+                    } else if (e.kickGraceTimer <= 0f) {
                         hurtPlayer()
                     }
                 }
@@ -384,12 +386,14 @@ internal fun MarioEngine.updateFireballs(dt: Float) {
                 if (highParticles) spawnSparkBurst(fb.x + 4f, fb.y + 4f, 0xFFFF5533, 8)
                 if (e.type == EnemyType.BOWSER) {
                     e.hp--
-                    audio.play(Sfx.KICK)
+                    if (highParticles) spawnSparkBurst(e.x + 14f, e.y + 12f, 0xFFFFB830, 6)
                     if (e.hp <= 0) {
                         e.flipped = true
                         e.vy = -145f
                         audio.play(Sfx.BOWSER_FALLS)
                         addScore(5000, e.x, e.y)
+                    } else {
+                        audio.play(Sfx.BUMP, gain = 0.9f, rate = 0.8f)
                     }
                 } else {
                     e.flipped = true

@@ -261,6 +261,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun restartStage() {
         val cur = getOrLoadLevel(engine.levelIndex) ?: return
+        engine.clearCheckpoint()
         engine.loadLevel(cur, keepForm = false, preserveTimer = false)
         engine.indexPipeRims(sprites)
         engine.phase = GamePhase.INTRO
@@ -277,6 +278,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val first = getOrLoadLevel(0)
         if (first != null) {
             engine.levelIndex = 0
+            engine.clearCheckpoint()
             engine.loadLevel(first, keepForm = false, preserveTimer = false)
             engine.indexPipeRims(sprites)
         }
